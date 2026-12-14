@@ -332,7 +332,7 @@ function ajouterCartesAlertesTableau(targetId){
   const label=overdue?'En retard de '+(-o.days)+' jour(s)':now?'À faire aujourd’hui':'À faire dans '+o.days+' jour(s)';
   return `<article class='alert-card ${overdue||now?'alert-red':'alert-orange'}'><div class='alert-card-top'><strong>${esc(o.v.im||'Immatriculation non renseignée')}</strong><span>${overdue||now?'Prioritaire':'À prévoir'}</span></div><div class='alert-model'>${esc([o.v.ma,o.v.mo].filter(Boolean).join(' ')||'Modèle non renseigné')}</div><div class='alert-type'>${esc(o.type)}</div><div class='alert-date'>${fd(o.date)} · ${label}</div><div class='alert-site'>${esc(o.v.pk||'Site non renseigné')}</div></article>`
  }).join(''):`<p class='st'>Aucune échéance en retard ou dans les 60 prochains jours.</p>`}</div>`;
- grid.insertAdjacentElement('afterend',section);
+ grid.insertAdjacentElement('beforebegin',section);
 }
 
 function renderLogin(){if(!ready){$('m').innerHTML=`<div class='lg'><p>Chargement…</p></div>`;return}
