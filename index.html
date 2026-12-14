@@ -256,7 +256,32 @@ document.addEventListener('click',async e=>{const b=e.target,d=b.dataset||{};if(
  if(d.du){const u=C.usr[d.du];if(d.du==me||(u.r=='Admin'&&nAdm()<2)){$('ae').textContent=d.du==me?'Suppression impossible : c’est votre compte.':'Suppression impossible : dernier administrateur.';return}cf(b,()=>{del('usr',d.du);renderAcc()})}});
 document.addEventListener('change',e=>{const t=e.target,rid=t.dataset&&t.dataset.role;
  if(rid){if(!isAdm())return;const u=C.usr[rid];if(u.r=='Admin'&&t.value=='User'&&nAdm()<2){t.value='Admin';$('ae').textContent='Il faut au moins un administrateur.';return}put('usr',rid,{...u,r:t.value});if(rid==me)render();return}
- const f=t.dataset&&t.dataset.f,tr=t.closest('tr');if(!f||!tr)return;const id=tr.dataset.i,ov=vehs().find(x=>x.id==id)||{},nv=f=='nk'?(t.value===''?'':num(t.value)):t.value;put('veh',id,{...(C.veh[id]||{}),[f]:nv});const dd=vdiff(ov,{[f]:nv});if(dd)lg(id,ov.im,'Modification',dd);
+ const f=t.dataset&&t.dataset.f,tr=t.closest('tr');if(!f||!tr)return;const id=tr.dataset.i,ov=vehs().find(x=>x.id==id)||{},nv=f=='nk'?(t.value===''?'':num(t.value)):t.value;if(f==='ctp'){
+  const d=new Date(nv+'T12:00:00');
+  let prochaineDate='';
+
+  if(nv){
+    d.setFullYear(d.getFullYear()+2);
+    prochaineDate=d.getFullYear()+'-'+
+      String(d.getMonth()+1).padStart(2,'0')+'-'+
+      String(d.getDate()).padStart(2,'0');
+  }
+
+  put('veh',id,{
+    ...(C.veh[id]||{}),
+    ctp:nv,
+    ctn:prochaineDate
+  });
+
+  const champ=tr.querySelector('[data-f="ctn"]');
+  if(champ){
+    champ.value=prochaineDate;
+    champ.className=ctc(prochaineDate);
+  }
+}else{
+  put('veh',id,{...(C.veh[id]||{}),[f]:nv});
+}
+ const dd=vdiff(ov,{[f]:nv});if(dd)lg(id,ov.im,'Modification',dd);
  const v=vehs().find(x=>x.id==id);if(!v)return;$('kp'+id).textContent=kmp(v);const nr=v.rv?addD(v.rv,365):'',c=$('nr'+id);c.textContent=fd(nr);c.className=nr&&nr<today?'bad':'';
  tr.querySelector('[data-f=ctn]').className=ctc(v.ctn)});
 $('ex').onclick=async()=>{let rows;if(tab==1){rows=[['Immatriculation','Modèle','Marque','Parking','Service','Énergie','Crit’Air','Financement','Km initial','New km','Km parcourus','Dépenses','Révision faite le','Prochaine révision','CT passé le','CT à venir']];
