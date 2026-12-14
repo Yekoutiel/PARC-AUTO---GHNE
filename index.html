@@ -57,7 +57,7 @@ td{padding:10px 12px}tbody tr:hover{background:#f5f9fe}td input{padding:7px;widt
 .dash-table{width:100%;border-collapse:collapse}.dash-table td{white-space:normal}.dash-table th{white-space:nowrap}.muted{color:var(--mu)}
 @media(max-width:900px){.dashboard-grid{grid-template-columns:1fr}main{padding:14px}header{padding:12px}header h1{width:100%}header .sp{display:none}}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121c2a;--sf:#1c2b3c;--tx:#eaf1f9;--mu:#a8bdd1;--bd:#34475e;--ct:#253c56;--bad:#4a262a;--badt:#ffb3b3;--wn:#4c3c20;--wnt:#ffe0a0}tbody tr:hover{background:#263b51}header{background:#0d233c}}
-</style><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body>
+</style></head><body>
 <header><h1>Parc automobile <small>GHNE · Gestion de flotte</small></h1>
 <button id="t6">Tableau de bord</button><button id="t1" class="">Flotte</button><button id="t2" class="on">Interventions</button><button id="t4" class="">Statistiques</button><button id="t5" class="">Historique</button><button id="t3" class="">Accès</button>
 <span class="sp"></span><span class="st" id="me">Admin (Admin)</span><span class="st" id="st">60 véhicule(s) importé(s)</span><button id="ex">Exporter CSV</button><button id="lo">Déconnexion</button></header>
@@ -210,45 +210,31 @@ async function lireDevisPDF(file){
 }
 function extraireInfosDevis(text){
  const rows=text.replace(/\u00a0/g,' ').split(/\n/).map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);
- const money=x=>{const a=[...x.matchAll(/(?:\d{1,3}(?:[ .]\d{3})+|\d+)[,.]\d{2}(?!\d)/g)];if(!a.length)return null;const n=Number(a[a.length-1][0].replace(/\s/g,'').replace(/\.(?=\d{3}(?:\D|$))/g,'').replace(',','.'));return Number.isFinite(n)?n:null};
- let prix=null,numero='',natures=[];
- const all=rows.join('\n');
- // Look for the purchase-order total, including the GHNE label.
+ const parseMoney=x=>{const m=x.match(/(?:\d{1,3}(?:[ .]\d{3})+|\d+)(?:[,.]\d{2})?/g);if(!m)return null;const raw=m[m.length-1].replace(/\s/g,'').replace(/(?<=\d)\.(?=\d{3}(?:\D|$))/g,'').replace(',','.');const n=Number(raw);return Number.isFinite(n)&&n>=0&&n<1e9?n:null};
+ let prix=null,numero='';
+ // Only explicit TOTAL TTC lines, never use subtotal or HT as a fallback.
  for(let i=0;i<rows.length;i++){
-  if(/(?:montant\s+ttc\s+de\s+la\s+commande|total\s*ttc|net\s+à\s+payer|total\s+à\s+payer|montant\s+ttc)/i.test(rows[i])){
-   const values=[money(rows[i]),money(rows[i+1]||''),money(rows[i+2]||'')].filter(x=>x!==null);
-   if(values.length){prix=values[0];break}
+  const line=rows[i];if(/(?:total\s*(?:net\s*)?(?:à\s*payer\s*)?ttc|montant\s*(?:total\s*)?ttc|net\s*à\s*payer|total\s*à\s*payer)/i.test(line)&&!/\b(?:hors taxes|total ht)\b/i.test(line)){
+   const part=line.replace(/^.*?(?:total\s*(?:net\s*)?(?:à\s*payer\s*)?ttc|montant\s*(?:total\s*)?ttc|net\s*à\s*payer|total\s*à\s*payer)\s*[:\-]?/i,'');
+   const amount=parseMoney(part)|| (i+1<rows.length?parseMoney(rows[i+1]):null);
+   if(amount!==null){prix=amount;break}
   }
  }
- // GHNE purchase orders: 'EJ 625044' in a grid under 'COMMANDE'.
- const ej=all.match(/\bEJ\s*[:#-]?\s*(\d{5,10})\b/i);
- if(ej)numero=ej[1];
- if(!numero){const bc=all.match(/(?:n[°o]\s*de\s*commande|commande\s*n[°o]|bon\s*de\s*commande\s*n[°o])\s*[:#-]?\s*([A-Z0-9/_-]{4,})/i);if(bc)numero=bc[1]}
- if(!numero){const devis=all.match(/\bdevis\s*(?:n[°o]|num[eé]ro|[:#])\s*[:#-]?\s*([A-Z0-9/_-]{4,})/i);if(devis)numero=devis[1]}
- const stop=/\b(?:total|ttc|tva|montant|siret|facturation|commande|prix|unitaire|livraison|coordonnateur|emetteur|observation|marche|adresse|devis\s+n|conditions|page|quantit[eé])\b/i;
- const work=/\b(?:nettoyage|vitre|vitr[eé]e|baie|fen[eê]tre|porte\s+secours|vidange|r[eé]vision|entretien|remplacement|changement|r[eé]paration|contr[oô]le|diagnostic|pneu|frein|plaquette|disque|batterie|filtre|courroie|distribution|amortisseur|embrayage|alternateur|d[eé]marreur|essuie.glace|climatisation|parall[eé]lisme|huile|bougie|injecteur)\b/i;
- for(const line of rows){const t=line.trim();if(t.length<8||t.length>150||stop.test(t)||!work.test(t))continue;
-  const clean=t.replace(/\s+(?:\d+[,.]\d{2}\s*€?\s*){1,4}$/,'').trim();if(!natures.some(x=>x.toLowerCase()===clean.toLowerCase()))natures.push(clean);
-  if(natures.length>=15)break;
+ // Prefer a purchase order identifier; otherwise quote identifier.
+ for(const type of [/\b(?:bon\s+de\s+commande|commande\s*n[°o]?|b\.?\s*c\.?)\s*(?:n[°o]\s*|num[eé]ro\s*|[:#-]\s*)+([A-Z0-9][A-Z0-9/_-]{2,})/i,/\b(?:devis|offre)\s*(?:n[°o]\s*|num[eé]ro\s*|[:#-]\s*)+([A-Z0-9][A-Z0-9/_-]{2,})/i]){
+  const match=rows.join('\n').match(type);if(match){numero=match[1];break}
+ }
+ const natures=[];
+ const exclude=/\b(?:total|ttc|ht|tva|montant|remise|net\s+à\s+payer|bon\s+de\s+commande|devis\s*n|facture|client|adresse|siret|iban|téléphone|validité|conditions|immatriculation|kilométrage|véhicule|référence|quantité|prix\s+unitaire|désignation|libellé|date|page|signature|règlement|acompte)\b/i;
+ const work=/\b(?:vidange|révision|entretien|remplacement|changement|réparation|contrôle|diagnostic|pneumatique|pneu|frein|plaquette|disque|batterie|filtre|courroie|distribution|amortisseur|embrayage|alternateur|démarreur|balai|essuie.glace|climatisation|parallélisme|géométrie|huile|liquide\s+de\s+frein|main.d.œuvre|pose|dépose|purge|équilibrage|nettoyage|bougie|injecteur|éclairage|phare|optique)\b/i;
+ for(const line of rows){
+  const clean=line.replace(/^\s*(?:\d+[.)-]\s*|[A-Z0-9-]{3,}\s{2,})/,'').trim();
+  if(clean.length<6||clean.length>180||exclude.test(clean)||!work.test(clean))continue;
+  const label=clean.replace(/\s+(?:\d+[,.]\d{2}\s*€?\s*){1,3}$/,'').trim();
+  if(label.length<6||natures.some(x=>x.toLowerCase()===label.toLowerCase()))continue;
+  natures.push(label);if(natures.length>=20)break;
  }
  return {prix,numero,natures};
-}
-async function ocrPDF(file,onProgress){
- if(!window.Tesseract)throw new Error('module OCR indisponible : vérifiez votre connexion');
- const pdf=await pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise;
- const worker=await Tesseract.createWorker('fra+eng',1,{logger:m=>{if(m.status==='recognizing text')onProgress('Reconnaissance du texte : '+Math.round((m.progress||0)*100)+' %')}});
- let text='';
- try{
-  for(let p=1;p<=Math.min(pdf.numPages,3);p++){
-   onProgress('Analyse de la page '+p+' sur '+Math.min(pdf.numPages,3)+'…');
-   const page=await pdf.getPage(p),view=page.getViewport({scale:2});
-   const canvas=document.createElement('canvas');canvas.width=Math.round(view.width);canvas.height=Math.round(view.height);
-   await page.render({canvasContext:canvas.getContext('2d'),viewport:view}).promise;
-   const result=await worker.recognize(canvas);text+='\n'+result.data.text;
-   canvas.width=0;canvas.height=0;
-  }
- }finally{await worker.terminate()}
- return text;
 }
 function renderInt(){const VS=vehs(),vm=id=>VS.find(v=>v.id==String(id)),E=ed&&ed.t=='i'?(C.int[ed.id]||{}):{};
  const list=Object.entries(C.int).map(([id,o])=>({id,...o})).filter(o=>F.pl===''||String(o.v)==F.pl).sort((a,b)=>(b.d||'').localeCompare(a.d||''));
@@ -274,15 +260,7 @@ function renderInt(){const VS=vehs(),vm=id=>VS.find(v=>v.id==String(id)),E=ed&&e
   status.textContent='Lecture du PDF en cours…';
   if(!/\.pdf$/i.test(file.name)&&file.type!=='application/pdf'){status.textContent='Veuillez sélectionner un PDF.';return}
   try{
-    let extracted=await lireDevisPDF(file),parts=extraireInfosDevis(extracted);
-    if(!parts.numero||parts.prix===null||!parts.natures.length){
-      status.textContent='PDF scanné ou informations manquantes : reconnaissance OCR en cours…';
-      const ocr=await ocrPDF(file,message=>{status.textContent=message});
-      const found=extraireInfosDevis(ocr);
-      if(found.prix!==null)parts.prix=found.prix;
-      if(found.numero)parts.numero=found.numero;
-      if(found.natures.length)parts.natures=found.natures;
-    }
+    const extracted=await lireDevisPDF(file),parts=extraireInfosDevis(extracted);
     const filled=[];
     if(parts.prix!==null){$('ip').value=parts.prix.toFixed(2);filled.push('montant TTC')}
     if(parts.numero){$('ib').value=parts.numero;filled.push('numéro de document')}
