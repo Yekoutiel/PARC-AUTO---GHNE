@@ -91,8 +91,7 @@
     if(!old)return;
     const next=plusYears(input.value,2);
     const previous=old.ctn||'';
-    // The original listener already saved ctp; preserve manual CT override if one exists.
-    if(previous && previous!==plusYears(old.ctp,2) && old.ctp!==input.value)return;
+    // Always recalculate when the last CT date changes.
     put('veh',id,{...(C.veh[id]||{}),ctn:next});
     const dest=tr.querySelector('[data-f="ctn"]');
     if(dest){dest.value=next;dest.className=ctc(next)}
