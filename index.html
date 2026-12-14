@@ -64,7 +64,7 @@ function cf(b,fn){if(b.dataset.arm){fn();return}b.dataset.arm='1';b.dataset.t=b.
 async function hash(s,c){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s+':'+c));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 /* ---- historique ---- */
 const un=()=>{const u=C.usr[me];return u?u.n:'?'};
-function lg(v,pl,a,d){put('log',Date.now().toString(36)+rnd(),{t:new Date().toISOString(),u:un(),v:String(v??''),pl:pl||'',a,d:d||''})}
+function lg(v,pl,a,d,oldData=null,newData=null){put('log',Date.now().toString(36)+rnd(),{t:new Date().toISOString(),u:un(),v:String(v??''),pl:pl||'',a,d:d||'',oldData,newData})}
 const FL={nk:'New km',rv:'Révision faite le',ctp:'CT passé le',ctn:'CT à venir',cd:'CODE',im:'Immatriculation',mo:'Modèle',ma:'Marque',dm:'1ère mise en circulation',k0:'Km initial',pk:'Parking',sv:'Service',en:'Énergie',ca:'Crit’Air',fi:'Financement',ns:'N° de série'};
 const dshow=(k,x)=>['dm','rv','ctp','ctn'].includes(k)?fd(x):String(x??'');
 function vdiff(o,n){return Object.keys(n).filter(k=>FL[k]&&String(o[k]??'')!==String(n[k]??'')).map(k=>k=='cd'?'CODE modifié':FL[k]+' : '+(dshow(k,o[k])||'∅')+' → '+(dshow(k,n[k])||'∅')).join(' ; ')}
@@ -98,17 +98,18 @@ function renderFleet(){const VS=vehs(),pk=[...new Set(VS.map(v=>v.pk).filter(Boo
  if(ed&&ed.t=='imp'&&isAdm())h+=impCard();
  h+=`<div class='bar'><label>Recherche<input id='q' value='${esc(F.q)}' placeholder='Immat., modèle, service'></label>
  <label>Parking<select id='pk'><option value=''>Tous</option>${pk.map(x=>`<option${x==F.pk?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
- <label>Énergie<select id='en'><option value=''>Toutes</option>${en.map(x=>`<option${x==F.en?' selected':''}>${esc(x)}</option>`).join('')}</select></label>${isAdm()?`<button id='av' class='on'>+ Véhicule</button><button id='ai'>Importer une liste</button>`:''}</div>
+ <label>Énergie<select id='en'><option value=''>Toutes</option>${en.map(x=>`<option${x==F.en?' selected':''}>${esc(x)}</option>`).join('')}</select></label><span id='fleet-save-status' class='st' role='status'>Les modifications des cellules sont enregistrées automatiquement.</span><button id='fleet-save' type='button' class='on'>Enregistrer les modifications</button>${isAdm()?`<button id='av' class='on'>+ Véhicule</button><button id='ai'>Importer une liste</button>`:''}</div>
  <div class='w'><table><thead><tr><th>Immatriculation</th><th>Modèle</th><th>Marque</th><th>Parking</th><th>Service</th><th>Énergie</th><th>Crit’Air</th><th>Financement</th><th>CODE</th><th class='r'>Km initial</th><th>New km</th><th class='r'>Km parcourus</th><th class='r'>Dépenses</th><th>Révision faite le</th><th>Prochaine révision</th><th>CT passé le</th><th>CT à venir</th><th></th></tr></thead><tbody>`;
  const q=F.q.toLowerCase();VS.forEach(v=>{if(F.pk&&v.pk!=F.pk||F.en&&v.en!=F.en)return;if(q&&!(v.im+' '+v.mo+' '+v.sv).toLowerCase().includes(q))return;h+=`<tr data-i='${v.id}'>${vehRow(v)}</tr>`});
  $('m').innerHTML=h+'</tbody></table></div>';
+ $('fleet-save').onclick=()=>{ls.set('par:veh',C.veh);$('fleet-save-status').textContent='Modifications enregistrées sur cet appareil.'};
  $('q').oninput=e=>{F.q=e.target.value;const p=e.target.selectionStart;renderFleet();const x=$('q');x.focus();x.setSelectionRange(p,p)};
  $('pk').onchange=e=>{F.pk=e.target.value;renderFleet()};$('en').onchange=e=>{F.en=e.target.value;renderFleet()};
  if($('av'))$('av').onclick=()=>{ed={t:'v',id:null};renderFleet()};
  if($('ai'))$('ai').onclick=()=>{ed={t:'imp'};IMP=null;renderFleet()};bindImp();
  if($('vc'))$('vc').onclick=()=>{ed=null;renderFleet()};
  if($('vs'))$('vs').onclick=()=>{const o={};document.querySelectorAll('[data-vf]').forEach(i=>o[i.dataset.vf]=i.value.trim());
-  if(!o.im){$('ve').textContent='Immatriculation requise.';return}o.k0=o.k0===''?'':num(o.k0);const id=ed.id||('n'+rnd()),ov=ed.id?(vehs().find(x=>x.id==id)||{}):null;put('veh',id,{...(C.veh[id]||{}),...o});if(ov){const dd=vdiff(ov,o);if(dd)lg(id,o.im,'Modification',dd)}else lg(id,o.im,'Véhicule ajouté','');ed=null;renderFleet()}}
+  if(!o.im){$('ve').textContent='Immatriculation requise.';return}o.k0=o.k0===''?'':num(o.k0);const id=ed.id||('n'+rnd()),ov=ed.id?(vehs().find(x=>x.id==id)||{}):null;put('veh',id,{...(C.veh[id]||{}),...o});if(ov){const dd=vdiff(ov,o);if(dd)lg(id,o.im,'Fiche véhicule modifiée',dd,ov,o)}else lg(id,o.im,'Véhicule ajouté','');ed=null;renderFleet()}}
 /* ---- import en masse ---- */
 let IMP=null;
 const nz=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’'`]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
@@ -243,7 +244,7 @@ function renderInt(){const VS=vehs(),vm=id=>VS.find(v=>v.id==String(id)),E=ed&&e
   if(f){if(!/\.pdf$/i.test(f.name)&&f.type!='application/pdf'){$('ie').textContent='Le devis doit être un fichier PDF.';return}
    if(f.size>1000000){$('ie').textContent='PDF trop volumineux pour le stockage local GitHub Pages (limite 1 Mo). Utilisez un stockage documentaire autorisé et conservez le lien dans le BDC.';return} $('ie').textContent='Enregistrement local du devis…';try{o.da=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(f)});o.dn=f.name}catch(x){$('ie').textContent='Lecture du PDF impossible.';return}}
   else if($('irm')&&$('irm').checked){delete o.da;delete o.dn}
-  if(detailLines.some(l=>num(l.price)>0)){o.p=Number(detailLines.reduce((sum,l)=>sum+Math.max(0,num(l.qty))*Math.max(0,num(l.price)),0).toFixed(2))}const isE=ed&&ed.t=='i';if(isE){const dd=idiff(old,o);if(dd)lg(o.v,o.pl,'Intervention modifiée',dd)}else{o.by=un();o.at=new Date().toISOString()}put('int',isE?ed.id:Date.now().toString(36),o);ed=null;renderInt()}}
+  if(detailLines.some(l=>num(l.price)>0)){o.p=Number(detailLines.reduce((sum,l)=>sum+Math.max(0,num(l.qty))*Math.max(0,num(l.price)),0).toFixed(2))}const isE=ed&&ed.t=='i';if(isE){const dd=idiff(old,o);lg(o.v,o.pl,'Intervention modifiée',dd||'Détail des prestations modifié',old,o)}else{o.by=un();o.at=new Date().toISOString();lg(o.v,o.pl,'Intervention ajoutée',o.n||'Nouvelle intervention',null,o)}put('int',isE?ed.id:Date.now().toString(36),o);ed=null;renderInt()}}
 /* ---- statistiques ---- */
 function bars(title,data,fmt){const m=Math.max(1,...data.map(d=>d[1]));
  return `<div class='card'><h3>${title}</h3>${data.length?data.map(([l,v])=>`<div style='display:grid;grid-template-columns:minmax(90px,170px) 1fr auto;gap:8px;align-items:center;margin:3px 0'><span>${esc(l)}</span><span style='background:var(--ct);border-radius:4px;height:14px'><span style='display:block;height:14px;border-radius:4px;background:var(--ac);width:${Math.max(2,v/m*100)}%'></span></span><b>${fmt?fmt(v):v}</b></div>`).join(''):`<p class='st'>Aucune donnée.</p>`}</div>`}
@@ -293,9 +294,16 @@ function renderHist(){
  <div class='card'><h3>Historique des opérations</h3><p class='st'>Cliquez sur une intervention pour voir toutes les lignes, les quantités et les prix.</p><div class='bar'><label>Véhicule<select id='fhv'><option value=''>Tous</option>${opts}</select></label><label>Type<select id='fht'><option value=''>Tout</option><option value='i' ${ty==='i'?'selected':''}>Interventions</option><option value='m' ${ty==='m'?'selected':''}>Modifications</option></select></label></div></div>
  <div class='w'><table><thead><tr><th>Date</th><th>Véhicule</th><th>Type</th><th>Bon de commande</th><th>Détail</th><th class='r'>Total TTC</th><th>Action</th></tr></thead><tbody>${entries.slice(0,500).map(x=>{const v=byId(x.vehicle),o=x.o;
   if(x.kind==='i')return `<tr><td>${fd(x.date)}</td><td>${esc(v?.im||o.pl||'Véhicule supprimé')}</td><td>Intervention</td><td>${esc(o.b||'')}</td><td>${esc(o.n||'')}</td><td class='r'>${eur(num(o.p))}</td><td><button type='button' data-detail-id='${esc(x.id)}'>Voir le détail</button></td></tr>`;
-  return `<tr><td>${fd(x.date)}</td><td>${esc(v?.im||o.pl||'')}</td><td>${esc(o.a||'Modification')}</td><td></td><td style='white-space:normal'>${esc(o.d||'')}</td><td></td><td></td></tr>`;
+  return `<tr><td>${fd(x.date)}</td><td>${esc(v?.im||o.pl||'')}</td><td>${esc(o.a||'Modification')}</td><td></td><td style='white-space:normal'>${esc(o.d||'')}</td><td></td><td><button type='button' data-log-detail='${esc(x.id)}'>Voir le détail</button></td></tr>`;
  }).join('')||`<tr><td colspan='7'>Aucun enregistrement pour ces filtres.</td></tr>`}</tbody></table></div>`;
  $('fhv').onchange=e=>{F.hv=e.target.value;renderHist()};$('fht').onchange=e=>{F.ht=e.target.value;renderHist()};
+ $('m').querySelectorAll('[data-log-detail]').forEach(b=>b.onclick=()=>{
+ const o=C.log[b.dataset.logDetail];if(!o)return;
+ const dlg=document.createElement('dialog');dlg.className='detail-dialog';
+ const format=v=>v===null||v===undefined?'Non disponible':typeof v==='object'?Object.entries(v).filter(([k])=>!['cd','h','s','da'].includes(k)).map(([k,val])=>esc((FL[k]||k)+': '+(typeof val==='object'?JSON.stringify(val):String(val??'')))).join('<br>'):esc(String(v));
+ dlg.innerHTML=`<div class='detail-head'><h2>${esc(o.a||'Modification')}</h2><button type='button' data-close-dialog>Fermer</button></div><p><b>${esc(o.pl||'Véhicule')}</b> · ${esc(o.u||'Utilisateur')} · ${new Date(o.t).toLocaleString('fr-FR')}</p><p>${esc(o.d||'')}</p>${o.oldData||o.newData?`<div class='dashboard-grid'><div class='card'><h3>Avant</h3><p style='white-space:normal'>${format(o.oldData)}</p></div><div class='card'><h3>Après</h3><p style='white-space:normal'>${format(o.newData)}</p></div></div>`:''}`;
+ document.body.appendChild(dlg);dlg.querySelector('[data-close-dialog]').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove());dlg.showModal();
+ });
  $('m').querySelectorAll('[data-detail-id]').forEach(b=>b.onclick=()=>{
   const o=C.int[b.dataset.detailId];if(!o)return;const v=byId(o.v),lines=Array.isArray(o.lines)?o.lines:[];
   const dlg=document.createElement('dialog');dlg.className='detail-dialog';
@@ -379,7 +387,7 @@ document.addEventListener('change',e=>{const t=e.target,rid=t.dataset&&t.dataset
 }else{
   put('veh',id,{...(C.veh[id]||{}),[f]:nv});
 }
- const dd=vdiff(ov,{[f]:nv});if(dd)lg(id,ov.im,'Modification',dd);
+ const dd=vdiff(ov,{[f]:nv});if(dd)lg(id,ov.im,'Champ de flotte modifié',dd,ov,{...ov,[f]:nv,...(f==='ctp'?{ctn:vehs().find(x=>x.id==id)?.ctn}: {})});if($('fleet-save-status'))$('fleet-save-status').textContent='Modification enregistrée automatiquement.';
  const v=vehs().find(x=>x.id==id);if(!v)return;$('kp'+id).textContent=kmp(v);const nr=v.rv?addD(v.rv,365):'',c=$('nr'+id);c.textContent=fd(nr);c.className=nr&&nr<today?'bad':'';
  tr.querySelector('[data-f=ctn]').className=ctc(v.ctn)});
 $('ex').onclick=async()=>{let rows;if(tab==1){rows=[['Immatriculation','Modèle','Marque','Parking','Service','Énergie','Crit’Air','Financement','Km initial','New km','Km parcourus','Dépenses','Révision faite le','Prochaine révision','CT passé le','CT à venir']];
