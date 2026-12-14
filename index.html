@@ -35,6 +35,12 @@ header{background:#133653;color:#fff;padding:14px 18px}header button{border-colo
 .app-header{display:block;padding:17px 24px 12px}.header-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}.app-header h1{font-size:26px;font-weight:750;letter-spacing:-.5px;margin:3px 0 14px}.account{display:flex;flex-direction:column;align-items:flex-end;gap:6px}.account #me{font-weight:700;color:#fff;font-size:13px}.account #lo{padding:6px 13px}.header-nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #ffffff30;padding-top:12px;margin-top:24px}.header-nav #st{color:#d7e5f3}@media(max-width:650px){.app-header h1{font-size:21px}.header-top{align-items:flex-start}.header-nav{gap:5px}.header-nav button{padding:7px 9px}}
 .dashboard-heading{margin-bottom:18px}.dashboard-heading h2{font-size:25px;margin:0 0 5px}.dashboard-heading .st{font-size:13px}.kp .k{min-width:165px}.kp .k b{font-size:23px}.login-dashboard{max-width:1350px;margin:24px auto 40px}.login-dashboard .w{max-height:480px}.login-dashboard .card{padding:18px}.login-dashboard .dashboard-heading h2{font-size:24px}
 .alert-vehicles{margin:20px 0 22px}.alert-vehicles h3{font-size:16px;margin:0 0 4px}.alert-vehicles>.st{margin:0 0 13px}.alert-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.alert-card{background:var(--sf);border:1px solid var(--bd);border-left:4px solid #cc8b2e;border-radius:10px;padding:13px 15px;box-shadow:0 2px 10px #102c4c12}.alert-card.alert-red{border-left-color:#bb3941}.alert-card-top{display:flex;justify-content:space-between;gap:8px;align-items:center}.alert-card-top strong{font-size:15px}.alert-card-top span{font-size:11px;font-weight:700;color:var(--wnt)}.alert-red .alert-card-top span{color:var(--badt)}.alert-model,.alert-site{font-size:12px;color:var(--mu);margin-top:5px}.alert-type{font-weight:700;margin-top:10px}.alert-date{font-size:12px;margin-top:3px}
+
+/* Icône de visibilité du CODE : discrète, sans bouton encadré */
+.code-eye{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:28px;height:28px;margin-left:3px;padding:2px;border:0!important;border-radius:4px;background:transparent!important;color:var(--tx)!important;box-shadow:none!important;cursor:pointer;line-height:1;flex-shrink:0}
+.code-eye:hover{background:var(--ct)!important}
+.code-eye:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+.code-eye svg{display:block;width:18px;height:18px;pointer-events:none}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body>
 <header class="app-header"><div class="header-top"><h1>Gestion Parc Auto – GHNE</h1><div class="account"><span class="st" id="me">Admin (Admin)</span><button id="lo">Déconnexion</button></div></div><nav class="header-nav" aria-label="Navigation principale"><button id="t6">Tableau de bord</button><button id="t1">Flotte</button><button id="t2">Interventions</button><button id="t4">Statistiques</button><button id="t5">Historique</button><button id="t3">Accès</button><span class="sp"></span><span class="st" id="st"></span><button id="ex">Exporter CSV</button></nav></header>
 <main id="m"><div class="kp"><div class="k"><b>0 €</b><span>total dépenses</span></div><div class="k"><b>0</b><span>interventions</span></div></div>
@@ -81,17 +87,7 @@ let unl=false,R=new Set(),askId=null;
 const CAT=()=>[...D.c.filter(c=>!Object.values(C.cat).some(o=>o.hidden&&o.n===c[1])),...Object.values(C.cat).filter(o=>!o.hidden).map(o=>[o.d||'Autres',o.n])];
 function codeCell(v){const sh=R.has(v.id);
  if(askId==v.id)return `<input type='password' id='cdp' placeholder='Votre CODE d’accès' style='width:130px'><button data-cok='${v.id}'>OK</button><span class='st' id='cdm' role='alert'></span>`;
- return `<input type='${sh?'text':'password'}' data-f='cd' value='${esc(v.cd||'')}' placeholder='CODE' autocomplete='off' style='width:110px'> <button data-eye='${v.id}' aria-label='${sh?'Masquer':'Afficher'} le code'>${sh
-? `<svg width="22" height="22" viewBox="0 0 24 24" fill="black">
-<path d="M12 4.5C6.5 4.5 2.2 9 1 12c1.2 3 5.5 7.5 11 7.5S21.8 15 23 12c-1.2-3-5.5-7.5-11-7.5zm0 12a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/>
-<circle cx="12" cy="12" r="2.5"/>
-</svg>`
-: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-<path d="M2 12s4-7 10-7c2 0 4 .6 5.5 1.5M22 12s-4 7-10 7c-2 0-4-.6-5.5-1.5"/>
-<path d="M9.5 9.5a3.5 3.5 0 0 0 5 5"/>
-<path d="M3 21L21 3"/>
-</svg>`
-}</button>`}
+ return `<input type='${sh?'text':'password'}' data-f='cd' value='${esc(v.cd||'')}' placeholder='CODE' autocomplete='off' style='width:110px'> <button type='button' class='code-eye' data-eye='${v.id}' aria-label='${sh?'Masquer':'Afficher'} le code' title='${sh?'Masquer':'Afficher'} le code'>${sh?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 5.1A11 11 0 0 1 12 5c6.4 0 10 7 10 7a14 14 0 0 1-3.3 4.1M6.1 6.1C3.4 8 2 12 2 12s3.6 7 10 7c1.4 0 2.7-.3 3.8-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="M3 3l18 18"/></svg>`}</button>`}
 const spend=id=>Object.values(C.int).filter(o=>String(o.v)==id).reduce((s,o)=>s+num(o.p),0);
 const kmp=v=>{const nk=v.nk===''||v.nk==null?null:num(v.nk);return nk!=null?nk-num(v.k0):''};
 function vehRow(v){const nr=v.rv?addD(v.rv,365):'',nk=v.nk===''||v.nk==null?'':v.nk;
@@ -374,7 +370,7 @@ function render(){const u=me&&C.usr[me];if(me&&!u&&ready)me=null;
  ['t1','t2','t3','t4','t5','t6'].forEach((x,k)=>$(x).className=tab==(k===5?6:k+1)?'on':'');tab==6?renderDashboard():tab==1?renderFleet():tab==2?renderInt():tab==4?renderStats():tab==5?renderHist():renderAcc()}
 $('t6').onclick=()=>{tab=6;ed=null;render()};$('t1').onclick=()=>{tab=1;ed=null;render()};$('t2').onclick=()=>{tab=2;ed=null;render()};$('t3').onclick=()=>{tab=3;render()};$('t4').onclick=()=>{tab=4;ed=null;render()};$('t5').onclick=()=>{tab=5;ed=null;render()};
 $('lo').onclick=()=>{unl=false;R.clear();askId=null;me=null;try{sessionStorage.removeItem('par:me')}catch(e){}render()};
-document.addEventListener('click',async e=>{const d=e.target.dataset||{};
+document.addEventListener('click',async e=>{const eyeButton=e.target.closest('[data-eye]');const d=eyeButton?eyeButton.dataset:(e.target.dataset||{});
  const upd=id=>{const tr=document.querySelector(`tr[data-i='${id}']`),v=vehs().find(x=>x.id==id);if(tr&&v)tr.innerHTML=vehRow(v)};
  if(d.eye){const id=d.eye;if(R.has(id)){R.delete(id);upd(id)}else if(unl){R.add(id);upd(id)}else{const p=askId;askId=id;if(p)upd(p);upd(id);const i=$('cdp');if(i)i.focus()}}
  if(d.cok){const i=$('cdp'),u=C.usr[me];if(!i||!u)return;if(await hash(u.s,i.value)==u.h){unl=true;R.add(d.cok);askId=null;upd(d.cok)}else $('cdm').textContent=' CODE incorrect'}});
