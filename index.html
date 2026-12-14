@@ -81,7 +81,17 @@ let unl=false,R=new Set(),askId=null;
 const CAT=()=>[...D.c.filter(c=>!Object.values(C.cat).some(o=>o.hidden&&o.n===c[1])),...Object.values(C.cat).filter(o=>!o.hidden).map(o=>[o.d||'Autres',o.n])];
 function codeCell(v){const sh=R.has(v.id);
  if(askId==v.id)return `<input type='password' id='cdp' placeholder='Votre CODE d’accès' style='width:130px'><button data-cok='${v.id}'>OK</button><span class='st' id='cdm' role='alert'></span>`;
- return `<input type='${sh?'text':'password'}' data-f='cd' value='${esc(v.cd||'')}' placeholder='CODE' autocomplete='off' style='width:110px'> <button data-eye='${v.id}' aria-label='${sh?'Masquer':'Afficher'} le code'>${sh?'🙈':'👁'}</button>`}
+ return `<input type='${sh?'text':'password'}' data-f='cd' value='${esc(v.cd||'')}' placeholder='CODE' autocomplete='off' style='width:110px'> <button data-eye='${v.id}' aria-label='${sh?'Masquer':'Afficher'} le code'>${sh
+? `<svg width="22" height="22" viewBox="0 0 24 24" fill="black">
+<path d="M12 4.5C6.5 4.5 2.2 9 1 12c1.2 3 5.5 7.5 11 7.5S21.8 15 23 12c-1.2-3-5.5-7.5-11-7.5zm0 12a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/>
+<circle cx="12" cy="12" r="2.5"/>
+</svg>`
+: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+<path d="M2 12s4-7 10-7c2 0 4 .6 5.5 1.5M22 12s-4 7-10 7c-2 0-4-.6-5.5-1.5"/>
+<path d="M9.5 9.5a3.5 3.5 0 0 0 5 5"/>
+<path d="M3 21L21 3"/>
+</svg>`
+}</button>`}
 const spend=id=>Object.values(C.int).filter(o=>String(o.v)==id).reduce((s,o)=>s+num(o.p),0);
 const kmp=v=>{const nk=v.nk===''||v.nk==null?null:num(v.nk);return nk!=null?nk-num(v.k0):''};
 function vehRow(v){const nr=v.rv?addD(v.rv,365):'',nk=v.nk===''||v.nk==null?'':v.nk;
