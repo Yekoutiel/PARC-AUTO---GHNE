@@ -337,7 +337,7 @@ function ajouterCartesAlertesTableau(targetId){
 
 function renderLogin(){if(!ready){$('m').innerHTML=`<div class='lg'><p>Chargement…</p></div>`;return}
  const first=!Object.keys(C.usr).length;
- $('m').innerHTML=`<div class='lg'><h2>${first?'Créer le premier administrateur':'Accès'}</h2><label>Utilisateur<input id='lu' autocomplete='username'></label><label>CODE<input id='lc' type='password' autocomplete='current-password'></label><button id='lb' class='on'>${first?'Créer et se connecter':'Se connecter'}</button><p class='st' id='le' role='alert'></p></div><section id='login-dashboard' class='login-dashboard' aria-label='Tableau de bord'></section>`;
+ $('m').innerHTML=`<div class='lg'><h2>${first?'Créer le premier administrateur':'Accès'}</h2><label>Utilisateur<input id='lu' autocomplete='username'></label><label>Mot de passe<input id='lc' type='password' autocomplete='current-password'></label><button id='lb' class='on'>${first?'Créer et se connecter':'Se connecter'}</button><p class='st' id='le' role='alert'></p></div><section id='login-dashboard' class='login-dashboard' aria-label='Tableau de bord'></section>`;
    renderDashboard('login-dashboard');
 
  const go=async()=>{const n=$('lu').value.trim(),c=$('lc').value;if(!n||!c){$('le').textContent='Renseignez l’utilisateur et le CODE.';return}
