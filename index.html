@@ -266,6 +266,7 @@ function renderDashboard(targetId='m'){
  target.querySelector('#dash-type').value=DASH.type;
  target.querySelector('#dash-site').onchange=e=>{DASH.site=e.target.value;renderDashboard(targetId)};target.querySelector('#dash-type').onchange=e=>{DASH.type=e.target.value;renderDashboard(targetId)};target.querySelector('#dash-q').onchange=e=>{DASH.q=e.target.value;renderDashboard(targetId)};
  target.querySelector('#dash-export').onclick=()=>{const rows=[['Immatriculation','Modèle','Site','Service','Échéance','Date prévue','Jours restants'],...filtered.map(o=>[o.v.im,o.v.mo,o.v.pk,o.v.sv,o.type,o.date,o.days??''])];downloadFile('tableau-de-bord-ghne.csv','\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\r\n'))};
+ ajouterCartesAlertesTableau(targetId);
 }
 
 function renderStats(){const VS=vehs(),yr=F.yr||'',all=Object.values(C.int),IN=all.filter(o=>!yr||(o.d||'').slice(0,4)==yr),
@@ -316,8 +317,8 @@ function renderHist(){
 /* ---- accès ---- */
 function login(id){me=id;try{sessionStorage.setItem('par:me',id)}catch(e){}tab=6;render()}
 /* Cartes d'alertes supplémentaires, uniquement sous les indicateurs de la page de connexion. */
-function ajouterCartesAlertesConnexion(){
- const host=$('login-dashboard');if(!host)return;
+function ajouterCartesAlertesTableau(targetId){
+ const host=$(targetId);if(!host)return;
  const grid=host.querySelector('.kp');if(!grid)return;
  const alerts=vehs().flatMap(v=>[
   {v,type:'Contrôle technique',date:v.ctn||plusDeuxAns(v.ctp)},
@@ -336,9 +337,9 @@ function ajouterCartesAlertesConnexion(){
 
 function renderLogin(){if(!ready){$('m').innerHTML=`<div class='lg'><p>Chargement…</p></div>`;return}
  const first=!Object.keys(C.usr).length;
- $('m').innerHTML=`<div class='lg'><h2>${first?'Créer le premier administrateur':'Accès'}</h2><label>Utilisateur<input id='lu' autocomplete='username'></label><label>Mot de passe<input id='lc' type='password' autocomplete='current-password'></label><button id='lb' class='on'>${first?'Créer et se connecter':'Se connecter'}</button><p class='st' id='le' role='alert'></p></div><section id='login-dashboard' class='login-dashboard' aria-label='Tableau de bord'></section>`;
+ $('m').innerHTML=`<div class='lg'><h2>${first?'Créer le premier administrateur':'Accès'}</h2><label>Utilisateur<input id='lu' autocomplete='username'></label><label>CODE<input id='lc' type='password' autocomplete='current-password'></label><button id='lb' class='on'>${first?'Créer et se connecter':'Se connecter'}</button><p class='st' id='le' role='alert'></p></div><section id='login-dashboard' class='login-dashboard' aria-label='Tableau de bord'></section>`;
    renderDashboard('login-dashboard');
-   ajouterCartesAlertesConnexion();
+
  const go=async()=>{const n=$('lu').value.trim(),c=$('lc').value;if(!n||!c){$('le').textContent='Renseignez l’utilisateur et le CODE.';return}
   if(first){const s=rnd(),id=rnd();put('usr',id,{n,r:'Admin',s,h:await hash(s,c)});login(id);return}
   const e=Object.entries(C.usr).find(([_,u])=>u.n.toLowerCase()==n.toLowerCase());
