@@ -264,23 +264,27 @@ function renderStats(){const VS=vehs(),yr=F.yr||'',all=Object.values(C.int),IN=a
  ${bars('Véhicules par Crit’Air',grp(VS,v=>v.ca))}${bars('Véhicules par financement',grp(VS,v=>v.fi))}${bars('Véhicules par service',grp(VS,v=>v.sv).slice(0,10))}</div>`;
  $('sy').onchange=e=>{F.yr=e.target.value;renderStats()}}
 /* ---- onglet historique ---- */
-function renderHist(){const VS=vehs(),vm=id=>VS.find(x=>x.id==String(id)),ty=F.ht||'',hv=F.hv||'',ev=[];
- Object.values(C.log).forEach(o=>ev.push({k:o.t,d:fd((o.t||'').slice(0,10)),h:new Date(o.t).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),v:o.v,pl:o.pl,ty:o.a,det:esc(o.d),u:o.u,mod:1}));
- Object.entries(C.int).forEach(([id,o])=>ev.push({id,k:(o.d||'')+'T23:59',d:fd(o.d),h:'',v:String(o.v),pl:o.pl,ty:'Intervention',det:esc(o.n)+' · '+eur(num(o.p))+(o.k?' · '+o.k+' km':'')+(o.b?' · BDC '+esc(o.b):'')+(o.da?` · <a href='${esc(o.da)}' target='_blank' rel='noopener'>PDF : ${esc(o.dn||'Devis')}</a>`:''),u:o.by||'',mod:0,record:o}));
- const L=ev.filter(e=>(!hv||e.v==hv)&&(!ty||(ty=='i'?!e.mod:!!e.mod))).sort((a,b)=>b.k.localeCompare(a.k)),
- ni=L.filter(e=>!e.mod),tot=Object.values(C.int).filter(o=>!hv||String(o.v)==hv).reduce((s,o)=>s+num(o.p),0);
- let h=`<div class='kp'><div class='k'><b>${ni.length}</b><span>interventions</span></div><div class='k'><b>${L.length-ni.length}</b><span>modifications enregistrées</span></div><div class='k'><b>${eur(tot)}</b><span>dépenses</span></div></div>
- <div class='bar'><label>Véhicule<select id='fhv'><option value=''>Tous</option>${VS.map(v=>`<option value='${v.id}'${v.id==hv?' selected':''}>${esc(v.im)} – ${esc(v.mo)}</option>`).join('')}</select></label>
- <label>Type<select id='fht'><option value=''>Tout</option><option value='i'${ty=='i'?' selected':''}>Interventions</option><option value='m'${ty=='m'?' selected':''}>Modifications</option></select></label></div>
- <div class='w'><table><thead><tr><th>Date</th><th>Heure</th><th>Véhicule</th><th>Type</th><th>Détail</th><th>Par</th></tr></thead><tbody>`;
- L.slice(0,300).forEach(e=>{h+=`<tr ${!e.mod?`class='history-click' data-history-id='${esc(e.id)}' tabindex='0' role='button' aria-label='Voir le détail de cette intervention'`:''}><td>${e.d}</td><td>${e.h}</td><td>${esc((vm(e.v)||{}).im||e.pl||'–')}</td><td>${esc(e.ty)}</td><td style='white-space:normal;min-width:260px'>${e.mod?e.det:esc(e.record?.n||'Intervention')+' · '+eur(num(e.record?.p))+' · Voir le détail'}</td><td>${esc(e.u)}</td></tr>`});
- $('m').innerHTML=h+(L.length?'':`<tr><td colspan='6' class='st'>Aucun événement pour le moment.</td></tr>`)+`</tbody></table></div>${L.length>300?`<p class='st'>${L.length-300} événement(s) plus ancien(s) non affiché(s).</p>`:''}<p class='st'>Les modifications sont enregistrées à partir de la mise en service de cet onglet. Les interventions plus anciennes apparaissent avec leur date d’intervention.</p>`;
+function renderHist(){
+ const VS=vehs(),byId=id=>VS.find(v=>String(v.id)===String(id)),ty=F.ht||'',hv=F.hv||'';
+ const interventions=Object.entries(C.int).map(([id,o])=>({id,o,kind:'i',date:o.d||'',vehicle:String(o.v||'')}));
+ const logs=Object.entries(C.log).map(([id,o])=>({id,o,kind:'m',date:(o.t||'').slice(0,10),vehicle:String(o.v||'')}));
+ const entries=[...interventions,...logs].filter(x=>(!hv||x.vehicle===hv)&&(!ty||ty===x.kind)).sort((a,b)=>b.date.localeCompare(a.date));
+ const sum=interventions.filter(x=>!hv||x.vehicle===hv).reduce((n,x)=>n+num(x.o.p),0);
+ const opts=VS.map(v=>`<option value='${esc(v.id)}' ${String(v.id)===hv?'selected':''}>${esc(v.im)} - ${esc(v.mo)}</option>`).join('');
+ $('m').innerHTML=`<div class='kp'><div class='k'><b>${interventions.filter(x=>!hv||x.vehicle===hv).length}</b><span>Interventions</span></div><div class='k'><b>${logs.filter(x=>!hv||x.vehicle===hv).length}</b><span>Modifications enregistrées</span></div><div class='k'><b>${eur(sum)}</b><span>Dépenses</span></div></div>
+ <div class='card'><h3>Historique des opérations</h3><p class='st'>Cliquez sur une intervention pour voir toutes les lignes, les quantités et les prix.</p><div class='bar'><label>Véhicule<select id='fhv'><option value=''>Tous</option>${opts}</select></label><label>Type<select id='fht'><option value=''>Tout</option><option value='i' ${ty==='i'?'selected':''}>Interventions</option><option value='m' ${ty==='m'?'selected':''}>Modifications</option></select></label></div></div>
+ <div class='w'><table><thead><tr><th>Date</th><th>Véhicule</th><th>Type</th><th>Bon de commande</th><th>Détail</th><th class='r'>Total TTC</th><th>Action</th></tr></thead><tbody>${entries.slice(0,500).map(x=>{const v=byId(x.vehicle),o=x.o;
+  if(x.kind==='i')return `<tr><td>${fd(x.date)}</td><td>${esc(v?.im||o.pl||'Véhicule supprimé')}</td><td>Intervention</td><td>${esc(o.b||'')}</td><td>${esc(o.n||'')}</td><td class='r'>${eur(num(o.p))}</td><td><button type='button' data-detail-id='${esc(x.id)}'>Voir le détail</button></td></tr>`;
+  return `<tr><td>${fd(x.date)}</td><td>${esc(v?.im||o.pl||'')}</td><td>${esc(o.a||'Modification')}</td><td></td><td style='white-space:normal'>${esc(o.d||'')}</td><td></td><td></td></tr>`;
+ }).join('')||`<tr><td colspan='7'>Aucun enregistrement pour ces filtres.</td></tr>`}</tbody></table></div>`;
  $('fhv').onchange=e=>{F.hv=e.target.value;renderHist()};$('fht').onchange=e=>{F.ht=e.target.value;renderHist()};
- const openRow=id=>{const o=C.int[id];if(!o)return;const v=vm(o.v),lines=Array.isArray(o.lines)?o.lines:[];
- const rows=lines.map(l=>`<tr><td>${esc(l.nature||'')}</td><td>${esc(l.detail||'')}</td><td class='r'>${esc(l.qty??1)}</td><td class='r'>${eur(num(l.price))}</td><td class='r'>${eur(Math.max(0,num(l.qty))*Math.max(0,num(l.price)))}</td></tr>`).join('');
- const dlg=document.createElement('dialog');dlg.className='detail-dialog';dlg.innerHTML=`<div class='detail-head'><h2>Détail de l’intervention</h2><button type='button' data-close-dialog>Fermer</button></div><p><b>${esc(v?.im||o.pl||'Véhicule')}</b> · ${fd(o.d)} · Bon de commande : ${esc(o.b||'Non renseigné')}</p><div class='w'><table><thead><tr><th>Nature</th><th>Désignation</th><th>Qté</th><th>Prix unitaire TTC</th><th>Total TTC</th></tr></thead><tbody>${rows||`<tr><td colspan='5'>${esc(o.n||'Aucun détail enregistré')}</td></tr>`}</tbody></table></div><p style='text-align:right;font-size:18px'><b>Total enregistré : ${eur(num(o.p))}</b></p>${o.da?`<p><a href='${esc(o.da)}' target='_blank' rel='noopener'>Ouvrir le PDF joint</a></p>`:''}`;
- document.body.appendChild(dlg);dlg.querySelector('[data-close-dialog]').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove());dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});dlg.showModal()};
- $('m').querySelectorAll('[data-history-id]').forEach(row=>{row.onclick=()=>openRow(row.dataset.historyId);row.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openRow(row.dataset.historyId)}}});} 
+ $('m').querySelectorAll('[data-detail-id]').forEach(b=>b.onclick=()=>{
+  const o=C.int[b.dataset.detailId];if(!o)return;const v=byId(o.v),lines=Array.isArray(o.lines)?o.lines:[];
+  const dlg=document.createElement('dialog');dlg.className='detail-dialog';
+  dlg.innerHTML=`<div class='detail-head'><h2>Détail de l’intervention</h2><button type='button' data-close-dialog>Fermer</button></div><p><b>${esc(v?.im||o.pl||'Véhicule')}</b> · ${fd(o.d)} · Bon de commande : ${esc(o.b||'Non renseigné')}</p><div class='w'><table><thead><tr><th>Nature</th><th>Désignation</th><th>Quantité</th><th>Prix unitaire TTC</th><th>Total TTC</th></tr></thead><tbody>${lines.length?lines.map(l=>`<tr><td>${esc(l.nature||'')}</td><td>${esc(l.detail||'')}</td><td class='r'>${esc(l.qty??1)}</td><td class='r'>${eur(num(l.price))}</td><td class='r'>${eur(num(l.qty)*num(l.price))}</td></tr>`).join(''):`<tr><td colspan='5'>${esc(o.n||'Aucune ligne détaillée')}</td></tr>`}</tbody></table></div><p style='text-align:right;font-size:18px'><b>Total TTC : ${eur(num(o.p))}</b></p>${o.da?`<p><a href='${esc(o.da)}' target='_blank' rel='noopener'>Ouvrir le PDF joint</a></p>`:''}`;
+  document.body.appendChild(dlg);dlg.querySelector('[data-close-dialog]').onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove());dlg.showModal();
+ });
+}
 /* ---- accès ---- */
 function login(id){me=id;try{sessionStorage.setItem('par:me',id)}catch(e){}tab=1;render()}
 function renderLogin(){if(!ready){$('m').innerHTML=`<div class='lg'><p>Chargement…</p></div>`;return}
